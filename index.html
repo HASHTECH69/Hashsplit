@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="HashSplit">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <!-- Apple touch icon -->
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%236366f1'/><text x='50%' y='50%' text-anchor='middle' dominant-baseline='middle' font-size='120' fill='white'>💰</text></svg>">
+    <!-- Fallback for older iOS versions -->
+    <link rel="apple-touch-icon-precomposed" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%236366f1'/><text x='50%' y='50%' text-anchor='middle' dominant-baseline='middle' font-size='120' fill='white'>💰</text></svg>">
+    <title>HashSplit - Group Expense Splitter</title>
+    <!-- PDF Generation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <!-- Simple CSS to ensure it works even if internet is slow -->
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: #f8fafc; 
+            color: #1e293b; 
+            margin: 0; 
+            padding: 0; 
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            touch-action: manipulation;
+            -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            box-sizing: border-box; 
+        }
+        
+        .header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            margin-bottom: 20px; 
+            padding: 15px 20px; 
+            background: white; 
+            border: 2px solid #000; 
+            border-radius: 16px; 
+        }
+        
+        .header-left { display: flex; align-items: center; }
+        .logo-img { height: 60px; width: auto; object-fit: contain; }
+        .header-center { flex: 1; text-align: center; }
+        .title { font-size: 24px; font-weight: bold; color: #6366f1; }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .user-circle { 
+            width: 36px; 
+            height: 36px; 
+            background: #eef2ff; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: bold; 
+            color: #6366f1; 
+            border: 1px solid #e0e7ff; 
+            font-size: 14px;
+        }
+        
+        /* Mobile-specific adjustments */
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .header { padding: 12px 15px; margin-bottom: 15px; }
+            .logo-img { height: 50px; }
+            .title { font-size: 20px; }
+            .user-circle { width: 32px; height: 32px; font-size: 12px; }
+            
+            .page-header { 
+                flex-direction: column; 
+                gap: 15px; 
+                align-items: stretch; 
+                margin-bottom: 20px; 
+            }
+            
+            .page-title h2 { font-size: 28px; }
+            .page-subtitle { font-size: 16px; }
+            
+            .btn { 
+                padding: 14px 20px; 
+                font-size: 16px; /* Prevents zoom on iOS */
+                width: 100%; 
+                justify-content: center; 
+                margin-bottom: 8px;
+            }
+            
+            .tab-menu { 
+                gap: 20px; 
+                overflow-x: auto; 
+                padding-bottom: 5px;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            .tab { 
+                font-size: 15px; 
+                padding: 10px 0; 
+                white-space: nowrap;
+            }
+            
+            .content-card { 
+                padding: 20px; 
+                border-radius: 16px;
+            }
+            
+            .content-card h3 { font-size: 22px; }
+            
+            .expense-item { 
+                padding: 15px 0; 
+                flex-direction: column; 
+                align-items: flex-start; 
+                gap: 10px;
+            }
+            
+            .expense-icon { 
+                margin-right: 0; 
+                margin-bottom: 8px;
+            }
+            
+            .expense-right { 
+                text-align: left; 
+                flex-direction: row; 
+                gap: 15px; 
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .modal { 
+                width: 95%; 
+                max-width: none; 
+                padding: 25px; 
+                border-radius: 16px;
+                max-height: 90vh;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            input, select { 
+                font-size: 16px; /* Prevents zoom on iOS */
+                padding: 14px;
+            }
+            
+            .split-options { 
+                flex-direction: column; 
+                gap: 8px;
+            }
+            
+            .split-btn { 
+                padding: 12px; 
+                text-align: center;
+            }
+            
+            .login-card { 
+                padding: 30px 20px; 
+                max-width: none;
+                margin: 10px;
+            }
+            
+            .login-header h1 { font-size: 28px; }
+            
+            .group-card { 
+                padding: 20px; 
+                margin-top: 15px;
+            }
+            
+            .group-card h3 { font-size: 20px; }
+        }
+        
+        /* Larger mobile screens */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .container { padding: 30px; }
+            .header { padding: 18px 30px; }
+            .logo-img { height: 80px; }
+            .title { font-size: 32px; }
+        }
+        
+        /* Prevent double-tap zoom and improve Safari compatibility */
+        * {
+            -ms-touch-action: manipulation;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+        }
+        
+        input, textarea, select {
+            -webkit-user-select: auto;
+        }
+        
+        /* Improve scrolling performance */
+        .modal-overlay {
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .btn { 
+            background: #6366f1; 
+            color: white; 
+            border: none; 
+            padding: 12px 24px; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            font-size: 16px; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            transition: 0.2s; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:hover { background: #4f46e5; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-outline { 
+            background: white; 
+            color: #1e293b; 
+            border: 2px solid #000; 
+            padding: 10px 20px; 
+        }
+        .btn-outline:hover { background: #f8fafc; }
+        
+        /* Mobile button enhancements */
+        @media (max-width: 768px) {
+            .btn { 
+                min-height: 48px; /* Minimum tap target size */
+                justify-content: center;
+            }
+        }
+        
+        .page-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+            margin-bottom: 30px; 
+            gap: 20px;
+        }
+        .page-title h2 { 
+            font-size: 36px; 
+            margin: 0; 
+            color: #1e293b; 
+        }
+        .page-subtitle { 
+            font-size: 18px; 
+            color: #64748b; 
+            margin-top: 8px; 
+        }
+        
+        .group-card { background: white; border: 2px solid #000; padding: 24px; border-radius: 16px; margin-top: 20px; cursor: pointer; transition: 0.3s; position: relative; overflow: hidden; }
+        .group-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 6px; background: linear-gradient(90deg, #6366f1, #06b6d4); }
+        .group-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -10px rgba(0,0,0,0.1); }
+        .group-card h3 { font-size: 24px; margin: 0; color: #1e293b; }
+        .group-card .member-info { display: flex; align-items: center; gap: 8px; color: #64748b; margin-top: 12px; }
+        
+        .back-btn { background: none; border: none; color: #64748b; cursor: pointer; padding: 0; margin-bottom: 12px; display: flex; align-items: center; gap: 4px; font-size: 16px; }
+        
+        .tab-menu { display: flex; gap: 40px; border-bottom: 1px solid #e2e8f0; margin-bottom: 30px; }
+        .tab { padding: 12px 0; cursor: pointer; font-size: 16px; color: #64748b; position: relative; font-weight: 500; }
+        .tab.active { color: #1e293b; }
+        .tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 3px; background: #6366f1; border-radius: 3px; }
+        
+        .content-card { background: white; border: 2px solid #000; border-radius: 20px; padding: 32px; }
+        .content-card h3 { font-size: 28px; margin: 0; display: flex; align-items: center; gap: 12px; }
+        .content-card .subtitle { color: #64748b; margin: 8px 0 24px 0; }
+        
+        .expense-item { display: flex; align-items: center; padding: 20px 0; border-bottom: 1px solid #f1f5f9; }
+        .expense-item:last-child { border-bottom: none; }
+        .expense-icon { width: 48px; height: 48px; background: #f1f5f9; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #6366f1; margin-right: 20px; }
+        .expense-info { flex: 1; }
+        .expense-info strong { font-size: 20px; color: #1e293b; }
+        .expense-info p { margin: 4px 0 0 0; color: #64748b; font-size: 15px; }
+        .expense-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .expense-date { font-size: 14px; color: #94a3b8; }
+        .expense-type { font-size: 13px; color: #64748b; }
+        .delete-btn { color: #ef4444; background: none; border: none; cursor: pointer; padding: 8px; margin-left: 15px; opacity: 0.6; transition: 0.2s; }
+        .delete-btn:hover { opacity: 1; background: #fee2e2; border-radius: 8px; }
+        
+        .modal-overlay { position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 100; }
+        .modal { background: white; padding: 32px; border-radius: 24px; width: 90%; max-width: 500px; border: 2px solid #000; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        input, select { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border: 2px solid #e2e8f0; 
+            border-radius: 12px; 
+            box-sizing: border-box; 
+            font-size: 16px; 
+            transition: 0.2s; 
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            /* Safari specific fixes */
+            -webkit-border-radius: 12px;
+            outline: none;
+        }
+        input:focus, select:focus { 
+            border-color: #6366f1; 
+            outline: none; 
+            background: #fcfdff; 
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            /* Safari focus fix */
+            -webkit-box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        /* Mobile input enhancements */
+        @media (max-width: 768px) {
+            input, select {
+                font-size: 16px; /* Prevents iOS zoom */
+                padding: 14px;
+                min-height: 48px; /* Better touch targets */
+            }
+        }
+        
+        .split-options { display: flex; gap: 10px; margin: 20px 0; }
+        .split-btn { flex: 1; padding: 10px; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; text-align: center; font-size: 14px; font-weight: 500; transition: 0.2s; }
+        .split-btn.active { border-color: #6366f1; background: #eef2ff; color: #6366f1; font-weight: 600; }
+        
+        /* Login Page Styles */
+        .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .login-card { background: white; padding: 40px; border-radius: 24px; width: 100%; max-width: 400px; border: 2px solid #000; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); text-align: center; }
+        .login-header { margin-bottom: 30px; }
+        .login-header h1 { font-size: 32px; color: #1e293b; margin: 0 0 10px 0; }
+        .login-header p { color: #64748b; margin: 0; font-size: 16px; }
+        .login-form { text-align: left; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #1e293b; }
+        .form-group input { width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 12px; box-sizing: border-box; font-size: 16px; transition: 0.2s; }
+        .form-group input:focus { border-color: #6366f1; outline: none; background: #fcfdff; }
+        .error-message { color: #ef4444; font-size: 14px; margin-top: 8px; }
+        .red { color: #ef4444 !important; }
+        .green { color: #22c55e !important; }
+        .balance-item { display: flex; justify-content: space-between; align-items: center; padding: 16px; border-bottom: 1px solid #f1f5f9; border-left: 4px solid transparent; }
+        .balance-item:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- Content will be injected here by JavaScript -->
+    </div>
+
+    <!-- Modals -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal" id="modalContent"></div>
+    </div>
+
+    <script>
+        // Mobile Detection and Enhancements
+        const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+        
+        console.log('Device Detection:', { isMobile, isIOS, isSafari });
+        
+        // Prevent zoom on input focus for iOS/Safari
+        if (isIOS || isSafari) {
+            // Prevent pinch zoom gestures
+            document.addEventListener('gesturestart', function (e) {
+                e.preventDefault();
+            }, { passive: false });
+            
+            document.addEventListener('gesturechange', function (e) {
+                e.preventDefault();
+            }, { passive: false });
+            
+            document.addEventListener('gestureend', function (e) {
+                e.preventDefault();
+            }, { passive: false });
+            
+            // Prevent double-tap zoom
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function (e) {
+                const now = (new Date()).getTime();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+        }
+        
+        // Handle viewport height correctly on mobile - Safari safe version
+        function setViewportHeight() {
+            // Use CSS custom property for better Safari compatibility
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+            
+            // Also update a CSS variable that can be used in styles
+            document.documentElement.style.setProperty('--viewport-height', `${window.innerHeight}px`);
+        }
+        
+        // More reliable event listeners for Safari
+        window.addEventListener('resize', setViewportHeight, { passive: true });
+        window.addEventListener('orientationchange', function() {
+            // Add slight delay for Safari orientation changes
+            setTimeout(setViewportHeight, 100);
+        }, { passive: true });
+        
+        // Initial setup
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setViewportHeight);
+        } else {
+            setViewportHeight();
+        }
+        
+        // Smooth scrolling with Safari compatibility check
+        if ('scrollBehavior' in document.documentElement.style) {
+            // Only enable smooth scrolling on non-iOS/Safari for better performance
+            if (!isIOS && !isSafari) {
+                document.documentElement.style.scrollBehavior = 'smooth';
+            }
+        }
+        
+        // Add -webkit-overflow-scrolling for iOS/Safari
+        if (isIOS || isSafari) {
+            const style = document.createElement('style');
+            style.textContent = `
+                .modal { -webkit-overflow-scrolling: touch; }
+                .modal-overlay { -webkit-overflow-scrolling: touch; }
+                @media (max-width: 768px) {
+                    .modal { -webkit-overflow-scrolling: touch; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        
+        // Data Store
+        const LOGO_BASE64 = `data:image/jpeg;base64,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`;
+        let groups = JSON.parse(localStorage.getItem('hashsplit_simple_data')) || [];
+        let activeGroupId = null;
+        let activeTab = 'expenses';
+        let isLoggedIn = localStorage.getItem('hashsplit_logged_in') === 'true';
+        let userPassword = localStorage.getItem('hashsplit_user_password') || 'hashsplit123'; // Default password for existing users
+        const hasSetPassword = localStorage.getItem('hashsplit_has_set_password') === 'true';
+        
+        // Log initial state for debugging
+        console.log('=== INITIAL STATE ===');
+        console.log('localStorage hashsplit_logged_in:', localStorage.getItem('hashsplit_logged_in'));
+        console.log('computed isLoggedIn:', isLoggedIn);
+        console.log('localStorage hashsplit_has_set_password:', localStorage.getItem('hashsplit_has_set_password'));
+        console.log('computed hasSetPassword:', hasSetPassword);
+        console.log('=====================');
+
+        function saveData() {
+            localStorage.setItem('hashsplit_simple_data', JSON.stringify(groups));
+        }
+
+        // --- Logic ---
+        function getActiveGroup() {
+            return groups.find(g => g.id === activeGroupId);
+        }
+
+        function calculateBalances(group) {
+            let balances = {};
+            group.members.forEach(m => balances[m.id] = 0);
+            group.expenses.forEach(e => {
+                balances[e.paidBy] += e.amount;
+                Object.entries(e.splitDetails).forEach(([id, amt]) => {
+                    balances[id] -= amt;
+                });
+            });
+            return balances;
+        }
+
+        // --- UI Rendering ---
+        function render() {
+            console.log('=== RENDER FUNCTION CALLED ===');
+            console.log('isLoggedIn:', isLoggedIn);
+            console.log('hasSetPassword:', hasSetPassword);
+            
+            const app = document.getElementById('app');
+            
+            // Force clear the app container to ensure clean state
+            app.innerHTML = '';
+            
+            // Show login page if not logged in
+            if (!isLoggedIn) {
+                console.log('❌ User NOT logged in - showing login page');
+                renderLoginPage(app);
+                return;
+            }
+
+            console.log('✅ User IS logged in - showing main app');
+
+            const group = getActiveGroup();
+            const headerHtml = `
+                <div class="header">
+                    <div class="header-left">
+                        <img src="${LOGO_BASE64}" class="logo-img" alt="Logo">
+                    </div>
+                    <div class="header-center">
+                        <div class="title">HashSplit</div>
+                    </div>
+                    <div class="header-right">
+                        <div class="user-circle">HT</div>
+                        <button class="btn btn-outline" style="margin-left: 10px; padding: 5px 10px; font-size: 14px;" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            `;
+
+            if (!group) {
+                app.innerHTML = headerHtml + `
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h2>My Groups</h2>
+                            <div class="page-subtitle">Manage shared expenses and track balances.</div>
+                        </div>
+                        <button class="btn" onclick="showCreateGroupModal()">
+                            <span>+</span> Create Group
+                        </button>
+                    </div>
+                    <div id="groupList">
+                        ${groups.map(g => `
+                            <div class="group-card" onclick="openGroup('${g.id}')" style="cursor: ${isMobile ? 'pointer' : 'pointer'}">
+                                <div style="display:flex; justify-content:space-between; align-items:flex-start">
+                                    <div>
+                                        <h3>${g.name}</h3>
+                                        <div class="member-info">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                            <span>Click to view details</span>
+                                        </div>
+                                    </div>
+                                    <button onclick="event.stopPropagation(); deleteGroup('${g.id}')" class="delete-btn" title="Delete Group" style="-webkit-tap-highlight-color: transparent;">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                const balances = calculateBalances(group);
+                const totalExpenses = group.expenses.reduce((sum, e) => sum + e.amount, 0);
+                app.innerHTML = headerHtml + `
+                    <button class="back-btn" onclick="goBack()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        Back to Groups
+                    </button>
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h2>${group.name}</h2>
+                            <div class="page-subtitle">Total expenses: <span style="font-weight:bold;color:#1e293b">AED ${totalExpenses.toFixed(2)}</span></div>
+                        </div>
+                        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                            <button class="btn btn-outline" onclick="generateReport()" style="-webkit-tap-highlight-color: transparent;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                Generate report
+                            </button>
+                            <button class="btn btn-outline" style="border-style:dashed" onclick="showAddMemberModal()" style="-webkit-tap-highlight-color: transparent;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="16" y1="11" x2="22" y2="11"></line></svg>
+                                Add Member
+                            </button>
+                            <button class="btn" onclick="showAddExpenseModal()" style="-webkit-tap-highlight-color: transparent;">
+                                <span>+</span> Add Expense
+                            </button>
+                        </div>
+                    </div>
+                    <div class="tab-menu">
+                        <div class="tab ${activeTab === 'expenses' ? 'active' : ''}" onclick="setTab('expenses')">Expenses</div>
+                        <div class="tab ${activeTab === 'balances' ? 'active' : ''}" onclick="setTab('balances')">Balances</div>
+                        <div class="tab ${activeTab === 'settlements' ? 'active' : ''}" onclick="setTab('settlements')">Settlements</div>
+                        <div class="tab ${activeTab === 'members' ? 'active' : ''}" onclick="setTab('members')">Members</div>
+                    </div>
+                    <div id="tabContent">
+                        ${renderTab(group, balances)}
+                    </div>
+                    <div style="display: flex; gap: 20px; margin-top: 40px;">
+                        <button class="btn btn-outline" style="flex: 1; border-color:#ef4444; color:#ef4444" onclick="clearAllData()">Clear All Data</button>
+                    </div>
+                `;
+            }
+        }
+
+        function renderLoginPage(app) {
+            console.log('Rendering unified login page. isLoggedIn:', isLoggedIn, 'hasSetPassword:', hasSetPassword);
+            
+            // Always show the same login page with toggle option
+            app.innerHTML = `
+                <div class="login-container">
+                    <div class="login-card">
+                        <div class="login-header">
+                            <img src="${LOGO_BASE64}" class="logo-img" alt="Logo" style="height: 80px; margin-bottom: 20px;">
+                            <h1>HashSplit</h1>
+                            <p id="welcome-text">Welcome! Please sign in or create an account.</p>
+                        </div>
+                        <div class="login-form">
+                            <div id="login-section" style="display: block;">
+                                <div class="form-group">
+                                    <label for="password">Password</label>
+                                    <input type="password" id="password" placeholder="Enter your password" onkeypress="handleKeyPress(event, 'login')">
+                                </div>
+                                <button class="btn" onclick="login()">Login</button>
+                                <div style="text-align: center; margin: 15px 0; color: #64748b;">
+                                    <span>Don't have a password?</span>
+                                    <button class="btn btn-outline" onclick="showCreatePasswordForm()" style="margin-left: 10px; padding: 8px 16px; font-size: 14px;">Create Password</button>
+                                </div>
+                            </div>
+                            
+                            <div id="create-password-section" style="display: none;">
+                                <div class="form-group">
+                                    <label for="new-password">Create New Password</label>
+                                    <input type="password" id="new-password" placeholder="Enter new password" onkeypress="handleKeyPress(event, 'create')">
+                                </div>
+                                <div class="form-group">
+                                    <label for="confirm-password">Confirm Password</label>
+                                    <input type="password" id="confirm-password" placeholder="Confirm your password" onkeypress="handleKeyPress(event, 'create')">
+                                </div>
+                                <button class="btn" onclick="createPassword()">Create Password</button>
+                                <div style="text-align: center; margin: 15px 0; color: #64748b;">
+                                    <span>Already have a password?</span>
+                                    <button class="btn btn-outline" onclick="showLoginForm()" style="margin-left: 10px; padding: 8px 16px; font-size: 14px;">Login Instead</button>
+                                </div>
+                            </div>
+                            
+                            <div id="error-message" class="error-message" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function showCreatePasswordForm() {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('create-password-section').style.display = 'block';
+            document.getElementById('welcome-text').innerHTML = 'Create your password to secure your data.';
+            document.getElementById('new-password').focus();
+        }
+        
+        function showLoginForm() {
+            document.getElementById('create-password-section').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+            document.getElementById('welcome-text').innerHTML = 'Welcome back! Please enter your password to continue.';
+            document.getElementById('password').focus();
+            
+            // Clear any error messages
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.style.display = 'none';
+            errorDiv.textContent = '';
+        }
+
+        function handleKeyPress(event, formType) {
+            if (event.key === 'Enter') {
+                if (formType === 'create') {
+                    createPassword();
+                } else {
+                    login();
+                }
+            }
+        }
+
+        function createPassword() {
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const errorDiv = document.getElementById('error-message');
+            
+            console.log('Creating password:', newPassword.substring(0, 2) + '***');
+            
+            if (!newPassword || !confirmPassword) {
+                errorDiv.textContent = 'Please fill in both password fields.';
+                errorDiv.style.display = 'block';
+                errorDiv.style.color = '#ef4444'; // Red color
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                errorDiv.textContent = 'Passwords do not match. Please try again.';
+                errorDiv.style.display = 'block';
+                errorDiv.style.color = '#ef4444'; // Red color
+                document.getElementById('confirm-password').value = '';
+                document.getElementById('confirm-password').focus();
+                return;
+            }
+            
+            if (newPassword.length < 4) {
+                errorDiv.textContent = 'Password must be at least 4 characters long.';
+                errorDiv.style.display = 'block';
+                errorDiv.style.color = '#ef4444'; // Red color
+                return;
+            }
+            
+            // Save the new password
+            userPassword = newPassword;
+            localStorage.setItem('hashsplit_user_password', newPassword);
+            localStorage.setItem('hashsplit_has_set_password', 'true');
+            
+            console.log('Password saved. Setting isLoggedIn to false');
+            
+            // Set logged in state to false so user has to login
+            isLoggedIn = false;
+            localStorage.removeItem('hashsplit_logged_in');
+            
+            // Show success message
+            errorDiv.textContent = 'Password created successfully! Please login with your new password.';
+            errorDiv.style.display = 'block';
+            errorDiv.style.color = '#22c55e'; // Green color
+            
+            // Clear form fields
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            
+            // Switch back to login form after success
+            setTimeout(() => {
+                showLoginForm();
+            }, 2000); // 2 second delay to show success message
+        }
+
+        function login() {
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('error-message');
+            
+            if (password === userPassword) {
+                isLoggedIn = true;
+                localStorage.setItem('hashsplit_logged_in', 'true');
+                // Clear the password field
+                document.getElementById('password').value = '';
+                // Hide error message if visible
+                errorDiv.style.display = 'none';
+                errorDiv.textContent = '';
+                render();
+            } else {
+                errorDiv.textContent = 'Incorrect password. Please try again.';
+                errorDiv.style.display = 'block';
+                errorDiv.style.color = '#ef4444'; // Red color
+                document.getElementById('password').value = '';
+                document.getElementById('password').focus();
+            }
+        }
+
+        function logout() {
+            isLoggedIn = false;
+            localStorage.removeItem('hashsplit_logged_in');
+            render();
+        }
+
+        function getSettlements(balances, members) {
+            const memberMap = Object.fromEntries(members.map(m => [m.id, m.name]));
+            const netBalances = Object.entries(balances)
+                .map(([id, amount]) => ({ id, amount: parseFloat(amount.toFixed(2)) }))
+                .filter(b => Math.abs(b.amount) > 0.01);
+
+            const debtors = netBalances.filter(b => b.amount < 0).sort((a, b) => a.amount - b.amount);
+            const creditors = netBalances.filter(b => b.amount > 0).sort((a, b) => b.amount - a.amount);
+
+            const settlements = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const debt = Math.abs(debtors[i].amount);
+                const credit = creditors[j].amount;
+                const amount = Math.min(debt, credit);
+                settlements.push({
+                    fromName: memberMap[debtors[i].id],
+                    toName: memberMap[creditors[j].id],
+                    amount: parseFloat(amount.toFixed(2))
+                });
+                debtors[i].amount += amount;
+                creditors[j].amount -= amount;
+                if (Math.abs(debtors[i].amount) < 0.01) i++;
+                if (Math.abs(creditors[j].amount) < 0.01) j++;
+            }
+            return settlements;
+        }
+
+        function renderTab(group, balances) {
+            if (activeTab === 'expenses') {
+                return `
+                    <div class="content-card">
+                        <h3>
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                            Expenses List
+                        </h3>
+                        <div class="subtitle">All transactions recorded in this group</div>
+                        <div class="expenses-container">
+                            ${group.expenses.length ? group.expenses.map(e => {
+                                const participants = group.members.filter(m => e.splitDetails[m.id] > 0 || e.splitDetails[m.id] > 0.001);
+                                const displayParticipants = participants.length > 0 ? participants : group.members.filter(m => e.splitDetails.hasOwnProperty(m.id));
+                                const participantsNames = displayParticipants.map(m => m.name).join(', ');
+                                
+                                let countText = '';
+                                if (e.splitType === 'weighted' && e.splitValues) {
+                                    const details = displayParticipants.map(m => `${m.name}: ${e.splitValues[m.id] || 0}`).join(', ');
+                                    countText = ` (${details})`;
+                                } else if (e.splitType === 'weighted') {
+                                    countText = ` (${displayParticipants.length})`;
+                                }
+
+                                const dateStr = new Date(e.id * 1).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                                const typeLabel = e.splitType.charAt(0).toUpperCase() + e.splitType.slice(1) + ' Split';
+                                
+                                return `
+                                    <div class="expense-item">
+                                        <div class="expense-icon">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                                        </div>
+                                        <div class="expense-info">
+                                            <strong>${e.description}</strong><br>
+                                            <p>${group.members.find(m => m.id === e.paidBy).name} paid <span>AED ${e.amount.toFixed(2)}</span> (${participantsNames}${countText})</p>
+                                        </div>
+                                        <div class="expense-right">
+                                            <div class="expense-date">${dateStr}</div>
+                                            <div class="expense-type">${typeLabel}</div>
+                                        </div>
+                                        <button onclick="deleteExpense('${e.id}')" class="delete-btn" title="Delete Expense">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('') : '<p style="text-align:center; color:#94a3b8; padding: 40px 0;">No expenses yet</p>'}
+                        </div>
+                    </div>
+                `;
+            } else if (activeTab === 'balances') {
+                return `
+                    <div class="content-card">
+                        <h3>Balances</h3>
+                        <div class="subtitle">Current net balance for each member</div>
+                        ${group.members.map(m => {
+                            const b = balances[m.id] || 0;
+                            return `
+                                <div class="balance-item">
+                                    <span style="font-weight: bold; color: #1e293b;">${m.name}</span>
+                                    <span class="${b > 0.005 ? 'green' : b < -0.005 ? 'red' : ''}" style="font-weight: bold;">
+                                        AED ${b > 0.005 ? '+' : ''}${b.toFixed(2)}
+                                    </span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            } else if (activeTab === 'settlements') {
+                const settlements = getSettlements(balances, group.members);
+                return `
+                    <div class="content-card">
+                        <h3>Settlements</h3>
+                        <div class="subtitle">Minimum transactions required to settle up</div>
+                        ${settlements.length ? settlements.map(s => `
+                            <div class="balance-item" style="background:#f0f9ff; border-color: #bae6fd">
+                                <span><strong>${s.fromName}</strong> needs to pay <strong>${s.toName}</strong></span>
+                                <span class="red">AED ${s.amount.toFixed(2)}</span>
+                            </div>
+                        `).join('') : '<p style="text-align:center; color:#94a3b8; padding: 20px 0;">Everyone is settled up!</p>'}
+                    </div>
+                `;
+            } else {
+                return `
+                    <div class="content-card">
+                        <h3>Members</h3>
+                        <div class="subtitle">People participating in this group</div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px;">
+                            ${group.members.map(m => `
+                                <div class="balance-item" style="margin: 0">
+                                    <span>${m.name}</span>
+                                    <button onclick="removeMember('${m.id}')" class="delete-btn" style="padding:4px; opacity:0.4">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function removeMember(memberId) {
+            const group = getActiveGroup();
+            const isInExpense = group.expenses.some(e => e.paidBy === memberId || e.splitDetails.hasOwnProperty(memberId));
+            if (isInExpense) {
+                alert("Cannot remove member who has existing expenses.");
+                return;
+            }
+            if (confirm('Remove this member?')) {
+                group.members = group.members.filter(m => m.id !== memberId);
+                saveData();
+                render();
+            }
+        }
+
+        // --- Actions ---
+        function deleteGroup(id) { 
+            if (confirm('Are you sure you want to delete this group?')) {
+                groups = groups.filter(g => g.id !== id);
+                saveData();
+                render();
+            }
+        }
+
+        function deleteExpense(expId) {
+            if (confirm('Are you sure you want to delete this expense?')) {
+                const group = getActiveGroup();
+                group.expenses = group.expenses.filter(e => e.id !== expId);
+                saveData();
+                render();
+            }
+        }
+
+        function openGroup(id) { activeGroupId = id; render(); }
+        function goBack() { activeGroupId = null; render(); }
+        function setTab(t) { activeTab = t; render(); }
+
+        function showCreateGroupModal() {
+            showModal(`
+                <h3>New Group</h3>
+                <input type="text" id="groupName" placeholder="Group Name (e.g. Dubai Trip)">
+                <button class="btn" onclick="createGroup()">Create</button>
+                <button class="btn" style="background:#e2e8f0; color:#475569" onclick="closeModal()">Cancel</button>
+            `);
+        }
+
+        function createGroup() {
+            const name = document.getElementById('groupName').value;
+            if (!name) return;
+            const newGroup = { id: Date.now().toString(), name, members: [], expenses: [] };
+            groups.push(newGroup);
+            saveData();
+            closeModal();
+            render();
+        }
+
+        function showAddMemberModal() {
+            showModal(`
+                <h3>Add Member</h3>
+                <input type="text" id="memberName" placeholder="Name">
+                <button class="btn" onclick="addMember()">Add</button>
+                <button class="btn" style="background:#e2e8f0; color:#475569" onclick="closeModal()">Cancel</button>
+            `);
+        }
+
+        function addMember() {
+            const name = document.getElementById('memberName').value;
+            if (!name) return;
+            const group = getActiveGroup();
+            group.members.push({ id: Date.now().toString(), name });
+            saveData();
+            closeModal();
+            render();
+        }
+
+        let currentSplitType = 'equal';
+
+        function renderSplitInputs(group) {
+            return group.members.map(m => {
+                const isSelected = selectedParticipants.includes(m.id);
+                return `
+                    <div class="split-input-row" style="opacity: ${isSelected ? '1' : '0.5'}">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1">
+                            <input type="checkbox" style="width:18px; height:18px" 
+                                ${isSelected ? 'checked' : ''} 
+                                onclick="toggleParticipantSelection('${m.id}')">
+                            <span>${m.name}</span>
+                        </label>
+                        ${!isSelected ? '' : 
+                          (currentSplitType === 'equal' ? '<span>(Auto)</span>' : 
+                          `<input type="number" class="member-split-val" data-id="${m.id}" 
+                            placeholder="${currentSplitType === 'percentage' ? '%' : ''}" 
+                            value="${currentSplitValues[m.id] || ''}"
+                            oninput="updateSplitValue('${m.id}', this.value)">`)}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let selectedParticipants = [];
+        let currentSplitValues = {};
+
+        function toggleParticipantSelection(id) {
+            if (selectedParticipants.includes(id)) {
+                selectedParticipants = selectedParticipants.filter(p => p !== id);
+            } else {
+                selectedParticipants.push(id);
+            }
+            renderExpenseModal();
+        }
+
+        function updateSplitValue(id, val) {
+            currentSplitValues[id] = val;
+        }
+
+        function showAddExpenseModal() {
+            const group = getActiveGroup();
+            if (group.members.length < 1) { alert("Add members first!"); return; }
+            currentSplitType = 'equal';
+            selectedParticipants = group.members.map(m => m.id);
+            currentSplitValues = {};
+            renderExpenseModal(true); // true means clear everything
+        }
+
+        function setSplitType(type) {
+            if (currentSplitType !== type) {
+                currentSplitType = type;
+                currentSplitValues = {}; // Reset values when switching types
+            }
+            renderExpenseModal(false);
+        }
+
+        function renderExpenseModal(isNew = false) {
+            const group = getActiveGroup();
+            const desc = isNew ? '' : (document.getElementById('expDesc')?.value || '');
+            const amt = isNew ? '' : (document.getElementById('expAmt')?.value || '');
+            const paidBy = isNew ? group.members[0].id : (document.getElementById('paidBy')?.value || group.members[0].id);
+
+            showModal(`
+                <h3>Add Expense</h3>
+                <input type="text" id="expDesc" placeholder="Description" style="margin-bottom:10px" value="${desc}">
+                <input type="number" id="expAmt" placeholder="Amount (AED)" style="margin-bottom:10px" value="${amt}">
+                <label>Paid By:</label>
+                <select id="paidBy" style="margin-bottom:10px">
+                    ${group.members.map(m => `<option value="${m.id}" ${m.id === paidBy ? 'selected' : ''}>${m.name}</option>`).join('')}
+                </select>
+                
+                <label>Split Method:</label>
+                <div class="split-options">
+                    <div class="split-btn ${currentSplitType === 'equal' ? 'active' : ''}" onclick="setSplitType('equal')">Equal</div>
+                    <div class="split-btn ${currentSplitType === 'percentage' ? 'active' : ''}" onclick="setSplitType('percentage')">% Percent</div>
+                    <div class="split-btn ${currentSplitType === 'weighted' ? 'active' : ''}" onclick="setSplitType('weighted')">Weighted</div>
+                </div>
+
+                <label>Select Participants:</label>
+                <div id="splitInputs" style="margin-bottom:15px; max-height:180px; overflow-y:auto; padding:8px; border:1px solid #f1f5f9; border-radius:8px; background:#fff">
+                    ${renderSplitInputs(group)}
+                </div>
+
+                <button class="btn" onclick="addExpense()">Save Expense</button>
+                <button class="btn" style="background:#e2e8f0; color:#475569" onclick="closeModal()">Cancel</button>
+            `);
+        }
+
+        function addExpense() {
+            const desc = document.getElementById('expDesc').value;
+            const amtVal = document.getElementById('expAmt').value;
+            const amt = parseFloat(amtVal);
+            const paidBy = document.getElementById('paidBy').value;
+
+            if (!desc) { alert("Please enter a description"); return; }
+            if (isNaN(amt) || amt <= 0) { alert("Please enter a valid amount greater than 0"); return; }
+            if (selectedParticipants.length === 0) { alert("Please select at least one participant"); return; }
+
+            const group = getActiveGroup();
+            let splitDetails = {};
+            let splitValues = {};
+
+            if (currentSplitType === 'equal') {
+                const perPerson = amt / selectedParticipants.length;
+                selectedParticipants.forEach(id => splitDetails[id] = perPerson);
+                splitValues = null;
+            } else if (currentSplitType === 'percentage') {
+                let totalPct = 0;
+                selectedParticipants.forEach(id => {
+                    const rawVal = currentSplitValues[id];
+                    const pct = (rawVal !== undefined && rawVal !== "") ? parseFloat(rawVal) : 0;
+                    splitDetails[id] = (pct / 100) * amt;
+                    splitValues[id] = pct;
+                    totalPct += pct;
+                });
+                if (Math.abs(totalPct - 100) > 0.1) { 
+                    alert("Total percentage must equal 100%. Currently: " + totalPct + "%"); 
+                    return; 
+                }
+            } else if (currentSplitType === 'weighted') {
+                let totalWeight = 0;
+                selectedParticipants.forEach(id => {
+                    const rawVal = currentSplitValues[id];
+                    const w = (rawVal !== undefined && rawVal !== "" && !isNaN(parseFloat(rawVal))) ? parseFloat(rawVal) : 1;
+                    splitValues[id] = w;
+                    totalWeight += w;
+                });
+                if (totalWeight <= 0) { alert("Total weight must be greater than zero"); return; }
+                selectedParticipants.forEach(id => {
+                    splitDetails[id] = (splitValues[id] / totalWeight) * amt;
+                });
+            }
+
+            group.expenses.push({ 
+                id: Date.now().toString(), 
+                description: desc, 
+                amount: amt, 
+                paidBy, 
+                splitDetails, 
+                splitType: currentSplitType,
+                splitValues: splitValues
+            });
+            saveData();
+            closeModal();
+            render();
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear ALL data? This will delete all groups and expenses permanently.')) {
+                groups = [];
+                activeGroupId = null;
+                saveData();
+                render();
+            }
+        }
+
+        async function generateReport() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const group = getActiveGroup();
+            const balances = calculateBalances(group);
+            const settlements = getSettlements(balances, group.members);
+
+            // Add Logo
+            if (LOGO_BASE64) {
+                try {
+                    doc.addImage(LOGO_BASE64, 'JPEG', 10, 5, 40, 40); 
+                } catch (e) {
+                    console.error("PDF Logo Error", e);
+                }
+            }
+
+            doc.setFontSize(22);
+            doc.setTextColor(99, 102, 241); // Primary color #6366f1
+            doc.text("HashSplit Report", 50, 25);
+            doc.setFontSize(14);
+            doc.setTextColor(30, 41, 59);
+            doc.text(`Group: ${group.name}`, 50, 35);
+            doc.setFontSize(10);
+            doc.text(`Generated on: ${new Date().toLocaleString()}`, 50, 42);
+
+            // Members Section
+            doc.setFontSize(16);
+            doc.text("Member List", 14, 60);
+            doc.autoTable({
+                startY: 65,
+                head: [['#', 'Member Name']],
+                body: group.members.map((m, i) => [i + 1, m.name]),
+                headStyles: { fillColor: [99, 102, 241] }
+            });
+
+            // Expenses Section
+            doc.text("Expense Details", 14, doc.lastAutoTable.finalY + 15);
+            doc.autoTable({
+                startY: doc.lastAutoTable.finalY + 20,
+                head: [['Description', 'Paid By', 'Amount (AED)', 'Participants']],
+                body: group.expenses.map(e => {
+                    const participants = group.members.filter(m => e.splitDetails[m.id] > 0 || e.splitDetails[m.id] > 0.001);
+                    const displayParticipants = participants.length > 0 ? participants : group.members.filter(m => e.splitDetails.hasOwnProperty(m.id));
+                    const names = displayParticipants.map(m => m.name).join(', ');
+                    
+                    let countText = '';
+                    if (e.splitType === 'weighted' && e.splitValues) {
+                        const details = displayParticipants.map(m => `${m.name}: ${e.splitValues[m.id] || 0}`).join(', ');
+                        countText = ` (${details})`;
+                    } else if (e.splitType === 'weighted') {
+                        countText = ` (${displayParticipants.length})`;
+                    }
+
+                    return [
+                        e.description,
+                        group.members.find(m => m.id === e.paidBy).name,
+                        e.amount.toFixed(2),
+                        names + countText
+                    ];
+                }),
+                headStyles: { fillColor: [99, 102, 241] }
+            });
+
+            // Balances Section
+            doc.text("Current Balances", 14, doc.lastAutoTable.finalY + 15);
+            doc.autoTable({
+                startY: doc.lastAutoTable.finalY + 20,
+                head: [['Member', 'Net Balance (AED)']],
+                body: group.members.map(m => [
+                    m.name,
+                    balances[m.id].toFixed(2)
+                ]),
+                headStyles: { fillColor: [99, 102, 241] },
+                columnStyles: { 1: { fontStyle: 'bold' } }
+            });
+
+            // Settlements Section
+            doc.text("Settlement Summary", 14, doc.lastAutoTable.finalY + 15);
+            const settlementBody = settlements.length ? settlements.map(s => [
+                s.fromName,
+                'needs to pay',
+                s.toName,
+                s.amount.toFixed(2)
+            ]) : [['-', 'Everyone is settled!', '-', '-']];
+
+            doc.autoTable({
+                startY: doc.lastAutoTable.finalY + 20,
+                head: [['From', 'Action', 'To', 'Amount (AED)']],
+                body: settlementBody,
+                headStyles: { fillColor: [99, 102, 241] }
+            });
+
+            // Open PDF in a new window
+            const pdfUrl = doc.output('bloburl');
+            window.open(pdfUrl, '_blank');
+        }
+
+        // Modal Helpers
+        function showModal(html) {
+            document.getElementById('modalContent').innerHTML = html;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+
+        // Initial Render
+        console.log('=== APP STARTUP DEBUG INFO ===');
+        console.log('isLoggedIn from localStorage:', localStorage.getItem('hashsplit_logged_in'));
+        console.log('hasSetPassword from localStorage:', localStorage.getItem('hashsplit_has_set_password'));
+        console.log('userPassword from localStorage:', localStorage.getItem('hashsplit_user_password'));
+        console.log('Final computed values:');
+        console.log('- isLoggedIn:', isLoggedIn);
+        console.log('- hasSetPassword:', hasSetPassword);
+        console.log('- userPassword:', userPassword);
+        console.log('===============================');
+        
+        render();
+        
+        // Register Service Worker for offline capability - Safari compatible version
+        if ('serviceWorker' in navigator && !isIOS && !isSafari) {
+            // Only register service worker on non-iOS/Safari browsers for better compatibility
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(function(registration) {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        } else if (isIOS || isSafari) {
+            console.log('Service Worker disabled for iOS/Safari compatibility');
+        }
+    </script>
+</body>
+</html>
